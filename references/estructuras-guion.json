@@ -1,0 +1,82 @@
+{
+  "parametros": {
+    "palabras_por_segundo": 2.5,
+    "cartela_palabras_aviso": 7,
+    "cartela_palabras_error": 12,
+    "tolerancia_duracion": 0.10,
+    "tolerancia_locucion": 0.15
+  },
+  "roles": {
+    "gancho": {
+      "visual": "motion",
+      "pista": "Primeros 2 s: una pregunta o un dolor concreto del público (p. ej. «¿Tu calentador de agua no enciende?»). Cartelas que entran una tras otra."
+    },
+    "problema": {
+      "visual": "motion",
+      "pista": "El problema que vive el público, con sus propias palabras. Sin datos que no estén en el material."
+    },
+    "solucion": {
+      "visual": "clip",
+      "pista": "Qué ofrece la marca para ese problema, citando el producto o servicio exacto del brief."
+    },
+    "demostracion": {
+      "visual": "clip",
+      "pista": "El producto o servicio en acción. Usa clips del banco que lo muestren con claridad."
+    },
+    "prueba_social": {
+      "visual": "imagen",
+      "pista": "Cifra, reseña o caso real. Solo si aparece en el material o en la web del cliente."
+    },
+    "oferta": {
+      "visual": "motion",
+      "pista": "Precio o promoción tal como está en el brief. Si el brief no tiene oferta, no uses este bloque."
+    },
+    "cta": {
+      "visual": "cta",
+      "pista": "Pantalla final de contacto: qué hacer y con qué dato (teléfono, WhatsApp o web) del brief o de la marca."
+    }
+  },
+  "estructuras": {
+    "anuncio-15": {
+      "duracion_s": 15,
+      "bloques": [
+        {"rol": "gancho", "duracion_s": 3},
+        {"rol": "solucion", "duracion_s": 7},
+        {"rol": "cta", "duracion_s": 5}
+      ]
+    },
+    "anuncio-30": {
+      "duracion_s": 30,
+      "bloques": [
+        {"rol": "gancho", "duracion_s": 4},
+        {"rol": "problema", "duracion_s": 5},
+        {"rol": "solucion", "duracion_s": 8},
+        {"rol": "demostracion", "duracion_s": 7},
+        {"rol": "cta", "duracion_s": 6}
+      ]
+    },
+    "anuncio-60": {
+      "duracion_s": 60,
+      "bloques": [
+        {"rol": "gancho", "duracion_s": 5},
+        {"rol": "problema", "duracion_s": 8},
+        {"rol": "solucion", "duracion_s": 10},
+        {"rol": "demostracion", "duracion_s": 15},
+        {"rol": "prueba_social", "duracion_s": 10},
+        {"rol": "oferta", "duracion_s": 6},
+        {"rol": "cta", "duracion_s": 6}
+      ]
+    },
+    "reel": {
+      "duracion_s": 30,
+      "rango_s": [15, 45],
+      "bloques": [
+        {"rol": "gancho", "duracion_s": 3},
+        {"rol": "problema", "duracion_s": 4},
+        {"rol": "demostracion", "duracion_s": 12},
+        {"rol": "solucion", "duracion_s": 6},
+        {"rol": "cta", "duracion_s": 5}
+      ]
+    }
+  }
+}

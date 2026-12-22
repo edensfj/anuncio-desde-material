@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Brief de campaña (sin manual de marca)",
+  "description": "Lo que el cliente pide, con la fuente de cada dato. Nunca inventar: lo que no se sepa se pregunta al usuario.",
+  "type": "object",
+  "required": ["objetivo", "producto_servicio", "cta", "formatos", "duracion_s"],
+  "properties": {
+    "cliente": {
+      "type": "string",
+      "x-pregunta": "¿Cómo se llama el cliente (marca o empresa)?"
+    },
+    "campaña": {
+      "type": "string",
+      "x-pregunta": "¿Cómo se llama la campaña?"
+    },
+    "objetivo": {
+      "type": "string",
+      "x-pregunta": "¿Qué quiere conseguir con este anuncio o reel (vender, captar contactos, dar a conocer, avisar de una promoción…)?"
+    },
+    "producto_servicio": {
+      "type": "string",
+      "x-pregunta": "¿Qué producto o servicio exacto se promociona?"
+    },
+    "publico": {
+      "type": "string",
+      "x-pregunta": "¿A quién va dirigido (perfil de la persona que debe verlo)?"
+    },
+    "mensaje_clave": {
+      "type": "string",
+      "x-pregunta": "¿Cuál es la idea principal que debe quedarse el espectador?"
+    },
+    "oferta": {
+      "type": "string",
+      "x-pregunta": "¿Hay alguna oferta, precio o promoción que deba aparecer? Si no, déjalo vacío."
+    },
+    "cta": {
+      "type": "object",
+      "x-pregunta": "¿Qué debe hacer la persona al final (escribir por WhatsApp, llamar, visitar la web, ir a la tienda…) y con qué dato de contacto?",
+      "properties": {
+        "texto": {"type": "string"},
+        "telefono": {"type": "string"},
+        "whatsapp": {"type": "string"},
+        "web": {"type": "string"},
+        "direccion": {"type": "string"}
+      }
+    },
+    "formatos": {
+      "type": "array",
+      "items": {"type": "string", "enum": ["9:16", "1:1", "4:5", "16:9"]},
+      "x-pregunta": "¿En qué formatos lo necesita? (9:16 para reels, stories y TikTok; 1:1 y 4:5 para feed; 16:9 para web o YouTube)"
+    },
+    "duracion_s": {
+      "type": "number",
+      "x-pregunta": "¿Cuántos segundos debe durar el anuncio o reel?"
+    },
+    "tono": {
+      "type": "string",
+      "x-pregunta": "¿Qué tono quiere (cercano, serio, divertido, urgente…)?"
+    },
+    "restricciones": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "debe_aparecer": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "no_debe_aparecer": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "fuentes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "dato": {"type": "string"},
+          "origen": {"type": "string", "description": "archivo y tiempo de donde sale el dato, p. ej. audio-briefing.mp3 (0:05)"}
+        }
+      }
+    },
+    "fecha_entrega": {
+      "type": "string"
+    }
+  }
+}

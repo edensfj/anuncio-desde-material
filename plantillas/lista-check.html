@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>lista-check</title>
+<!--NUCLEO_CSS-->
+</head>
+<body>
+<div id="pieza"></div>
+<!--NUCLEO_JS-->
+<script>
+/* Lista de 2 a 4 puntos: cada check se dibuja (trazo) y luego entra su texto. Cada ítem entra en el momento en que se
+   dice en la voz (datos.tiempos[i], en s desde el inicio del elemento) o, si no hay tiempos, repartido a lo largo del
+   bloque. El ítem activo (el último que entró) se pinta un instante con el color de acento.
+   Datos: titulo (opcional), items[], tiempos[] (opcional). Fondo de la marca; el icono usa el acento si se ve, si no el secundario. */
+(function () {
+  var pieza, formas, caja, titulo = null, filas = [], acento = null;
+  PZ.montar(function () {
+    var P = PZ.P, u = PZ.u, d = PZ.datos, items = d.items || [];
+    var base = PZ.par(P.fondo, P.texto);
+    pieza = PZ.fondoPieza(base.fondo);
+    formas = PZ.el('div', 'formas', pieza);
+    PZ.formas(formas, [P.acento, P.secundario]);
+    var icono = PZ.contraste(P.acento, base.fondo) >= 3 ? P.acento : P.secundario;
+    acento = PZ.contraste(P.acento, base.fondo) >= 3 ? P.acento : null;
+    caja = PZ.el('div', 'caja', pieza, {left: PZ.caja.x + 'px', top: '0px', width: PZ.caja.w + 'px', color: base.texto});
+    // El check mide lo mismo que el texto (lo fija ajustar) y el texto ocupa el resto del ancho de la lista
+    var GAP = 26 * u, ANCHO_LISTA = PZ.caja.w * 0.94, iconos = [];
+    if (d.titulo) {
+      titulo = PZ.linea(d.titulo, 'tit', caja);
+      PZ.ajustar([titulo.span], {ancho: PZ.caja.w * 0.94, max: 100 * u, min: 24 * u});
+    }
+    var lista = PZ.el('div', 'lista', caja, {display: 'flex', flexDirection: 'column', gap: (28 * u) + 'px',
+      marginTop: (titulo ? 56 * u : 0) + 'px', width: ANCHO_LISTA + 'px', boxSizing: 'border-box'});
+    var spans = [];
+    items.forEach(function (txt, i) {
+      var fila = PZ.el('div', 'fila', lista, {width: '100%', gap: GAP + 'px', alignItems: 'center', boxSizing: 'border-box'});
+      var svg = PZ.svg('<circle cx="24" cy="24" r="20" fill="none" stroke="' + icono + '" stroke-width="3" pathLength="100" ' +
+        'stroke-dasharray="100" stroke-dashoffset="100"/>' +
+        '<path d="M14 25 L21 32 L35 17" fill="none" stroke="' + icono + '" stroke-width="5" stroke-linecap="round" ' +
+        'stroke-linejoin="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>', '');
+      svg.style.flex = '0 0 auto';   // el icono mide 1em del propio contenedor (ajustar le da el tamaño del texto)
+      iconos.push(svg);
+      fila.appendChild(svg);
+      var s = PZ.el('span', 'txt', fila, {flex: '1 1 0', minWidth: '0', textAlign: 'left', lineHeight: '1.12', whiteSpace: 'normal', textWrap: 'balance'});
+      s.textContent = txt;
+      filas.push({fila: fila, span: s, svg: svg, t0: PZ.entradaT(i, items.length, 0.8)});
+      spans.push(s);
+    });
+    // El texto de cada ítem puede partirse en dos líneas; el check crece con el texto; el bloque entero (título + lista)
+    // queda en ~60 % de la altura útil
+    PZ.ajustar(spans, {ancho: ANCHO_LISTA, max: 150 * u, min: 22 * u, contenedor: caja, alto: PZ.caja.h * 0.6,
+      aplicar: function (s) { iconos.forEach(function (ic) { ic.style.fontSize = s + 'px'; }); }});
+    PZ.centrar(caja);
+  }, function (t) {
+    var D = PZ.D, out = PZ.salida(t, D);
+    PZ.camara(t);
+    PZ.moverFormas(t);
+    formas.style.opacity = out.toFixed(4);
+    caja.style.opacity = out.toFixed(4);
+    PZ.vaiven(caja, t);
+    if (titulo) {
+      var p = PZ.prog(t, 0.05, 0.6);
+      titulo.linea.style.opacity = p.toFixed(4);
+      titulo.linea.style.transform = 'translateY(' + ((1 - p) * 30 * PZ.u).toFixed(2) + 'px)';
+    }
+    var ultimo = -1;
+    filas.forEach(function (f, i) { if (t >= f.t0) ultimo = i; });
+    filas.forEach(function (f, i) {
+      var t0 = f.t0;
+      var circ = f.svg.querySelectorAll('circle')[0], tick = f.svg.querySelectorAll('path')[0];
+      circ.setAttribute('stroke-dashoffset', (100 * (1 - PZ.prog(t, t0, 0.45, PZ.inout))).toFixed(3));
+      tick.setAttribute('stroke-dashoffset', (100 * (1 - PZ.prog(t, t0 + 0.3, 0.35, PZ.inout))).toFixed(3));
+      var q = PZ.prog(t, t0, 0.55);
+      f.span.style.opacity = PZ.prog(t, t0, 0.5).toFixed(4);
+      f.span.style.transform = 'translateX(' + ((1 - q) * -40 * PZ.u).toFixed(2) + 'px)';
+      f.span.style.color = (acento && i === ultimo && t - t0 < 0.9) ? acento : '';
+    });
+  });
+})();
+</script>
+</body>
+</html>

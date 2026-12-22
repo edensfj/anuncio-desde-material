@@ -1,0 +1,19 @@
+/* Estilos comunes de las plantillas de motion graphics. motion.py los inserta en cada HTML.
+   Sin transiciones ni animaciones CSS: cada fotograma lo fija window.seek(t) con estilos en línea. */
+html, body { margin: 0; padding: 0; overflow: hidden; }
+#pieza { position: absolute; left: 0; top: 0; overflow: hidden; font-family: var(--f-cuerpo); }
+.formas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.forma { position: absolute; }
+.caja { position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.linea { display: block; white-space: nowrap; line-height: 1.1; margin: 0.05em 0; }
+.txt { display: inline-block; white-space: nowrap; font-family: var(--f-cuerpo); font-weight: var(--w-cuerpo); }
+.txt.tit { font-family: var(--f-titulos); font-weight: var(--w-titulos); }
+.resalte { position: relative; isolation: isolate; padding: 0.04em 0.22em 0.12em; color: var(--txt-resalte, inherit); }
+.resalte::before {
+  content: ""; position: absolute; inset: 0; background: var(--fondo-resalte, transparent);
+  transform: scaleX(var(--s, 0)); transform-origin: 0 50%; z-index: -1; border-radius: 0.12em;
+}
+.cartela { position: absolute; box-sizing: border-box; }
+.boton { display: inline-flex; align-items: center; justify-content: center; border-radius: 0.5em; padding: 0.35em 0.9em; }
+.icono { flex: 0 0 auto; display: inline-block; vertical-align: middle; }
+.fila { display: flex; align-items: center; gap: 0.35em; width: max-content; }

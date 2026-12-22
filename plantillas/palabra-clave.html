@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>palabra-clave</title>
+<!--NUCLEO_CSS-->
+</head>
+<body>
+<div id="pieza"></div>
+<!--NUCLEO_JS-->
+<script>
+/* Una palabra grande sobre un fondo de color acento que crece detrás de ella.
+   Datos: palabra, antes (opcional), despues (opcional), fondo: fondo | primario. */
+(function () {
+  var pieza, formas, caja, antes, pal, despues;
+  PZ.montar(function () {
+    var P = PZ.P, u = PZ.u, d = PZ.datos;
+    var base = PZ.par(d.fondo === 'primario' ? P.primario : P.fondo, P.texto);
+    pieza = PZ.fondoPieza(base.fondo);
+    formas = PZ.el('div', 'formas', pieza);
+    PZ.formas(formas, [P.secundario, P.acento]);
+    var acento = PZ.par(P.acento, P.texto);
+    caja = PZ.el('div', 'caja', pieza, {left: PZ.caja.x + 'px', top: '0px', width: PZ.caja.w + 'px', color: base.texto});
+    antes = d.antes ? PZ.linea(d.antes, 'tit', caja) : null;
+    pal = PZ.linea(d.palabra || '', 'tit resalte', caja);
+    pal.span.style.setProperty('--fondo-resalte', acento.fondo);
+    pal.span.style.setProperty('--txt-resalte', acento.texto);
+    despues = d.despues ? PZ.linea(d.despues, 'tit', caja) : null;
+    // La palabra (o la frase, como «no se improvisa») crece hasta llenar el ancho; si no cabe en una línea, se parte
+    var tam = PZ.ajustar([pal.span], {ancho: PZ.caja.w * 0.92, max: 300 * u, min: 30 * u, contenedor: pal.linea,
+      alto: PZ.caja.h * 0.5, envuelve: true});
+    if (antes) PZ.ajustar([antes.span], {ancho: PZ.caja.w * 0.9, max: tam * 0.42, min: 12 * u});
+    if (despues) PZ.ajustar([despues.span], {ancho: PZ.caja.w * 0.9, max: tam * 0.42, min: 12 * u});
+    PZ.centrar(caja);
+  }, function (t) {
+    var D = PZ.D, out = PZ.salida(t, D);
+    PZ.camara(t);
+    PZ.moverFormas(t);
+    formas.style.opacity = out.toFixed(4);
+    caja.style.opacity = out.toFixed(4);
+    PZ.vaiven(caja, t);
+    if (antes) {
+      var pa = PZ.prog(t, 0.1, 0.5);
+      antes.linea.style.opacity = pa.toFixed(4);
+      antes.linea.style.transform = 'translateY(' + ((1 - pa) * 26 * PZ.u).toFixed(2) + 'px)';
+    }
+    pal.span.style.setProperty('--s', PZ.prog(t, 0.3, 0.5, PZ.cubic).toFixed(4));
+    pal.span.style.opacity = PZ.prog(t, 0.3, 0.4).toFixed(4);
+    if (despues) {
+      var pd = PZ.prog(t, 0.7, 0.5);
+      despues.linea.style.opacity = pd.toFixed(4);
+      despues.linea.style.transform = 'translateY(' + ((1 - pd) * 26 * PZ.u).toFixed(2) + 'px)';
+    }
+  });
+})();
+</script>
+</body>
+</html>

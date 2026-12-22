@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>superior</title>
+<!--NUCLEO_CSS-->
+</head>
+<body>
+<div id="pieza"></div>
+<!--NUCLEO_JS-->
+<script>
+/* Capa transparente de toda la pieza: cartelas de tercio inferior, logo y subtítulos «palabra-activa».
+   Datos: cartelas[] {inicio, fin, datos}, logo {inicio, fin, datos:{posicion, opacidad}} o null,
+   barridos[] {inicio, fin, pivote}: franja de color de marca con borde de acento que entra, cubre la pantalla en
+   «pivote» (el corte) y sale; va debajo de logo, cartelas y subtítulos.
+   subtitulos {estilo: palabra-activa | frase, grupos[] {ini, fin, palabras[{t0, t1, texto}]}} o null.
+   Fondo transparente: motion.py la fotografía con omitBackground y la codifica en ProRes 4444 con alfa. */
+(function () {
+  var cartelas = [], barridos = [], logo = null, grupos = [], estiloFrase = false, colActiva = '#ffd343';
+  var W, H, abajo;
+
+  PZ.montar(function () {
+    var P = PZ.P, u = PZ.u, d = PZ.datos, M_ = window.PZ_MARCA || {};
+    W = PZ.W;
+    H = PZ.H;
+    abajo = H - PZ.caja.y - PZ.caja.h;   // zona segura inferior en px: el borde inferior de logo y subtítulos queda por encima
+    var pieza = PZ.fondoPieza('transparent');
+
+    // Barridos: la franja se mueve con t (entra hasta el pivote y sale después) y tapa toda la pantalla en el pivote.
+    (d.barridos || []).forEach(function (b) {
+      var fr = PZ.el('div', '', pieza, {position: 'absolute', left: '0px', top: '0px', width: '100%', height: '100%',
+        background: P.primario, borderLeft: (14 * u) + 'px solid ' + P.acento, borderRight: (14 * u) + 'px solid ' + P.acento,
+        boxSizing: 'border-box', visibility: 'hidden', transform: 'translateX(-100%)'});
+      barridos.push({ini: b.inicio, fin: b.fin, piv: b.pivote, el: fr});
+    });
+
+    // Cartelas: cada una tiene su propio contenedor y se muestra solo en su tramo.
+    (d.cartelas || []).forEach(function (c) {
+      var cont = PZ.el('div', '', pieza, {position: 'absolute', left: '0px', top: '0px', width: '100%', height: '100%', visibility: 'hidden'});
+      var k = PZ.cartela(cont, c.datos || {}, {y: (c.datos || {}).y});
+      cartelas.push({ini: c.inicio, fin: c.fin, cont: cont, k: k});
+    });
+
+    // Logo: esquina según datos.posicion, dentro de la zona segura.
+    var promesas = [];
+    if (d.logo && M_.logo_src) {
+      var pos = (d.logo.datos && d.logo.datos.posicion) || 'arriba-derecha';
+      var img = PZ.el('img', '', pieza, {position: 'absolute', width: (0.2 * W) + 'px', maxWidth: PZ.caja.w + 'px',
+        maxHeight: (0.1 * H) + 'px', objectFit: 'contain', visibility: 'hidden'});
+      img.alt = '';
+      img.src = M_.logo_src;
+      // Logo con poco contraste sobre el color de fondo de la pieza: placa redondeada (nunca se recolorea el logo)
+      var placa = PZ.placaLogo(P.primario);
+      if (placa) {
+        img.style.background = placa;
+        img.style.borderRadius = (22 * u) + 'px';
+        img.style.padding = (12 * u) + 'px';
+        img.style.boxSizing = 'border-box';
+      }
+      if (/arriba/.test(pos)) img.style.top = PZ.caja.y + 'px'; else img.style.bottom = abajo + 'px';
+      if (/izquierda/.test(pos)) img.style.left = PZ.caja.x + 'px'; else img.style.right = PZ.caja.x + 'px';
+      // Con placa, la opacidad es 1 (si no, la placa se vería translúcida sobre el vídeo)
+      logo = {ini: d.logo.inicio, fin: d.logo.fin, el: img,
+        op: placa ? 1 : ((d.logo.datos && d.logo.datos.opacidad) || 0.9)};
+      promesas.push(img.decode ? img.decode().catch(function () {}) : Promise.resolve());
+    }
+
+    // Subtítulos: un bloque por grupo de palabras; la que suena se resalta en color acento.
+    var S = d.subtitulos;
+    if (S && S.grupos && S.grupos.length) {
+      estiloFrase = S.estilo === 'frase';
+      var acento = PZ.par(P.acento, '#ffffff');
+      // Caja oscura semitransparente. Texto grande y en negrita: basta 3:1 (WCAG). Si el acento no llega, se prueba el primario.
+      colActiva = '#ffffff';
+      [acento.fondo, P.primario].some(function (c) {
+        if (PZ.contraste(c, '#111111') < 3) return false;
+        colActiva = c;
+        return true;
+      });
+      if (colActiva === '#ffffff' && !estiloFrase) PZ.aviso('Ningún color de la marca se lee sobre los subtítulos: la palabra activa va en blanco.');
+      var base = PZ.caja.w * 0.92;
+      var cajas = S.grupos.map(function (g) {
+        var grp = PZ.el('div', '', pieza, {position: 'absolute', left: '0px', width: '100%', textAlign: 'center',
+          bottom: abajo + 'px', visibility: 'hidden'});
+        var box = PZ.el('div', '', grp, {display: 'inline-block', whiteSpace: 'nowrap', background: 'rgba(0,0,0,0.66)',
+          color: '#ffffff', padding: '0.18em 0.5em 0.22em', borderRadius: '0.25em', fontFamily: 'var(--f-titulos)',
+          fontWeight: 'var(--w-titulos)', fontSize: (80 * u) + 'px', lineHeight: '1.15'});
+        var sp = g.palabras.map(function (w, j) {
+          if (j > 0) box.appendChild(document.createTextNode(' '));
+          var s = PZ.el('span', '', box);
+          s.textContent = w.texto;
+          return s;
+        });
+        return {grp: grp, box: box, sp: sp, g: g};
+      });
+      // Escala común: el grupo más ancho debe caber en la anchura de la caja (el texto escala linealmente).
+      var mayor = 0;
+      cajas.forEach(function (c) { mayor = Math.max(mayor, c.box.offsetWidth); });
+      var f = mayor > base ? base / mayor : 1;
+      cajas.forEach(function (c) { c.box.style.fontSize = (80 * u * f).toFixed(2) + 'px'; });
+      grupos = cajas;
+    }
+    return Promise.all(promesas);
+  }, function (t) {
+    barridos.forEach(function (b) {
+      var ini = b.ini, fin = b.fin, piv = b.piv;
+      var dentro = t >= ini - 1e-6 && t < fin;
+      b.el.style.visibility = dentro ? 'visible' : 'hidden';
+      if (!dentro) return;
+      var x = t <= piv ? -100 + 100 * PZ.inout((t - ini) / (piv - ini)) : 100 * PZ.inout((t - piv) / (fin - piv));
+      b.el.style.transform = 'translateX(' + x.toFixed(3) + '%)';
+    });
+    cartelas.forEach(function (c) {
+      var dentro = t >= c.ini - 1e-6 && t < c.fin;
+      c.cont.style.visibility = dentro ? 'visible' : 'hidden';
+      if (dentro) c.k.cuadro(t - c.ini, c.fin - c.ini);
+    });
+    if (logo) {
+      var dl = t >= logo.ini - 1e-6 && t < logo.fin;
+      logo.el.style.visibility = dl ? 'visible' : 'hidden';
+      if (dl) {
+        var fade = PZ.clamp(Math.min((t - logo.ini) / 0.3, (logo.fin - t) / 0.3));
+        logo.el.style.opacity = (fade * logo.op).toFixed(4);
+      }
+    }
+    grupos.forEach(function (c) {
+      var g = c.g, dentro = t >= g.ini - 1e-6 && t < g.fin;
+      c.grp.style.visibility = dentro ? 'visible' : 'hidden';
+      if (!dentro) return;
+      var act = -1, j;
+      for (j = 0; j < g.palabras.length; j++) if (t >= g.palabras[j].t0 && t < g.palabras[j].t1) act = j;
+      if (act < 0) for (j = 0; j < g.palabras.length; j++) if (t >= g.palabras[j].t0) act = j;
+      c.sp.forEach(function (s, k) {
+        s.style.color = (!estiloFrase && k === act) ? colActiva : '#ffffff';
+      });
+    });
+  });
+
+})();
+</script>
+</body>
+</html>

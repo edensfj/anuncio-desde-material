@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>titulos-escalonados</title>
+<!--NUCLEO_CSS-->
+</head>
+<body>
+<div id="pieza"></div>
+<!--NUCLEO_JS-->
+<script>
+/* Títulos que entran uno tras otro (desfase de 0,16 s, deslizamiento + opacidad).
+   Datos: lineas[] (2–4), destacar[] (índices en color acento con fondo que crece), fondo: primario | fondo | degradado. */
+(function () {
+  var pieza, formas, caja, lineas = [];
+  PZ.montar(function () {
+    var P = PZ.P, u = PZ.u, d = PZ.datos, L = d.lineas || [], dest = d.destacar || [], tipo = d.fondo || 'primario';
+    // El degradado solo se usa si hay un color de texto con 4,5:1 en sus tres puntos (inicio, medio y fin); si no, color plano.
+    var tres = [P.primario, PZ.mezcla(P.primario, P.secundario, 0.5), P.secundario];
+    var textoDegradado = tipo === 'degradado' ? [P.texto, '#ffffff', '#000000'].filter(function (c) {
+      return tres.every(function (f) { return PZ.contraste(c, f) >= 4.5; });
+    })[0] : null;
+    if (tipo === 'degradado' && !textoDegradado) PZ.aviso('El degradado no deja texto legible en todo su recorrido: se usa color plano.');
+    var base = textoDegradado ? {fondo: P.primario, texto: textoDegradado} : PZ.par(tipo === 'fondo' ? P.fondo : P.primario, P.texto);
+    pieza = PZ.fondoPieza(textoDegradado ? 'linear-gradient(160deg,' + P.primario + ',' + P.secundario + ')' : base.fondo);
+    formas = PZ.el('div', 'formas', pieza);
+    PZ.formas(formas, [P.secundario, P.acento]);
+    var acento = PZ.par(P.acento, P.texto);
+    caja = PZ.el('div', 'caja', pieza, {left: PZ.caja.x + 'px', top: '0px', width: PZ.caja.w + 'px', color: base.texto});
+    var spans = [];
+    L.forEach(function (txt, i) {
+      var resaltada = dest.indexOf(i) >= 0;
+      var ln = PZ.linea(txt, 'tit' + (resaltada ? ' resalte' : ''), caja);
+      ln.resaltada = resaltada;
+      if (resaltada) {
+        ln.span.style.setProperty('--fondo-resalte', acento.fondo);
+        ln.span.style.setProperty('--txt-resalte', acento.texto);
+      }
+      lineas.push(ln);
+      spans.push(ln.span);
+    });
+    // Las líneas pueden partirse en dos o tres si no caben: el texto crece hasta ~70 % de la altura útil (así el bloque
+    // centrado no pisa el logo de la esquina superior)
+    PZ.ajustar(spans, {ancho: PZ.caja.w * 0.9, max: 260 * u, min: 24 * u, contenedor: caja, alto: PZ.caja.h * 0.7, envuelve: true});
+    PZ.centrar(caja);
+  }, function (t) {
+    var D = PZ.D, out = PZ.salida(t, D);
+    PZ.camara(t);
+    PZ.moverFormas(t);
+    formas.style.opacity = out.toFixed(4);
+    caja.style.opacity = out.toFixed(4);
+    PZ.vaiven(caja, t);
+    lineas.forEach(function (ln, i) {
+      var t0 = PZ.entradaT(i, lineas.length, 0.6);   // sincronizada con la voz (datos.tiempos) o repartida en el 60 % inicial
+      var p = PZ.prog(t, t0, 0.62);
+      ln.linea.style.opacity = p.toFixed(4);
+      ln.linea.style.transform = 'translateY(' + ((1 - p) * 42 * PZ.u).toFixed(2) + 'px)';
+      if (ln.resaltada) ln.span.style.setProperty('--s', PZ.prog(t, t0 + 0.22, 0.5, PZ.cubic).toFixed(4));
+    });
+  });
+})();
+</script>
+</body>
+</html>

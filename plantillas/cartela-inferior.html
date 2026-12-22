@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>cartela-inferior</title>
+<!--NUCLEO_CSS-->
+</head>
+<body>
+<div id="pieza"></div>
+<!--NUCLEO_JS-->
+<script>
+/* Cartela de tercio inferior (capa superior). Entra desde la izquierda y sale en los últimos 0,25 s.
+   Datos: titulo, subtitulo (opcional), y (opcional, fracción de la zona segura donde va su borde superior).
+   Esta misma función (PZ.cartela) la usa superior.html para las cartelas sobre los clips. */
+(function () {
+  var cartela;
+  PZ.montar(function () {
+    var d = PZ.datos;
+    PZ.fondoPieza('transparent');
+    cartela = PZ.cartela(document.getElementById('pieza'), d, {y: d.y});
+  }, function (t) {
+    cartela.cuadro(t, PZ.D);
+  });
+})();
+</script>
+</body>
+</html>

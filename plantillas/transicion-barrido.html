@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>transicion-barrido</title>
+<!--NUCLEO_CSS-->
+</head>
+<body>
+<div id="pieza"></div>
+<!--NUCLEO_JS-->
+<script>
+/* Franja de color de la marca que cubre la pantalla en la primera mitad del elemento y se retira en la segunda.
+   Datos: color (opcional, por defecto el primario de la marca). Uso interno de transicion_entrada: barrido. */
+(function () {
+  var franja;
+  PZ.montar(function () {
+    var color = (PZ.datos && PZ.datos.color) || PZ.P.primario;
+    var p = PZ.fondoPieza('transparent');
+    franja = PZ.el('div', '', p, {position: 'absolute', left: '0px', top: '0px', width: '100%', height: '100%',
+      background: color, transform: 'translateX(-100%)'});
+  }, function (t) {
+    var D = PZ.D || 1, p = PZ.clamp(t / D);
+    var x;
+    if (p < 0.5) x = -100 + 100 * PZ.inout(p * 2);        // entra desde la izquierda
+    else x = 100 * PZ.inout((p - 0.5) * 2);                // sale por la derecha
+    franja.style.transform = 'translateX(' + x.toFixed(3) + '%)';
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>cta-final</title>
+<!--NUCLEO_CSS-->
+</head>
+<body>
+<div id="pieza"></div>
+<!--NUCLEO_JS-->
+<script>
+/* Pantalla final. Jerarquía: logo → título (texto de pantalla del CTA) → contacto principal como píldora grande
+   (WhatsApp si existe, si no el teléfono, si no la web) → botón (solo si su texto es distinto del título) → vías
+   secundarias pequeñas (web, y teléfono si es distinto del WhatsApp). El bloque ocupa ~60 % del alto útil de la zona
+   segura y se adapta a cualquier formato. Ningún dato de contacto se repite (se compara por dígitos).
+   Datos: titulo, subtitulo (opcional), boton (opcional), fondo: primario | fondo.
+   Contacto (de PZ_MARCA.contacto): whatsapp, telefono, web. Los iconos son SVG en línea: no hay red. */
+(function () {
+  var pieza, formas, caja, logo = null, titulo = null, sub = null, pildora = null, boton = null, filas = [];
+  var ICONOS = {
+    whatsapp: '<path d="M24 5a19 19 0 0 0-16.3 28.7L5 43l9.5-2.5A19 19 0 1 0 24 5z" fill="none" stroke="#COL" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M17 16c-.6 0-1.4.3-1.9 1-.6.7-2 2-2 4.7s2 5.5 2.3 5.9c.3.4 4 6.4 9.9 8.7 4.9 1.9 5.9 1.5 7 1.4 1.1-.1 3.5-1.4 4-2.8.5-1.4.5-2.5.3-2.8l-4-2c-.5-.2-.9-.3-1.3.3l-1.9 2.4c-.3.4-.7.4-1.2.2-.6-.3-2.4-.9-4.5-2.8-1.7-1.5-2.8-3.4-3.1-3.9-.3-.6 0-.9.3-1.2l.9-1.1c.3-.3.4-.6.6-1 .2-.4.1-.8 0-1.1l-1.8-4.3c-.5-1-.9-.9-1.3-.9z" fill="#COL"/>',
+    telefono: '<rect x="14" y="5" width="20" height="38" rx="4" fill="none" stroke="#COL" stroke-width="3.5"/>' +
+      '<circle cx="24" cy="37" r="2.2" fill="#COL"/><path d="M19 11h10" stroke="#COL" stroke-width="2.5" stroke-linecap="round"/>',
+    web: '<circle cx="24" cy="24" r="19" fill="none" stroke="#COL" stroke-width="3.2"/>' +
+      '<ellipse cx="24" cy="24" rx="8.5" ry="19" fill="none" stroke="#COL" stroke-width="2.6"/>' +
+      '<path d="M5 24h38M8 15h32M8 33h32" stroke="#COL" stroke-width="2.6" fill="none"/>'
+  };
+  function icono(clave, color) { return PZ.svg(ICONOS[clave].split('#COL').join(color), ''); }
+  // Mismo dato si los dígitos coinciden o sus últimos 7 dígitos (sin prefijo de país).
+  function mismoDato(a, b) {
+    var x = String(a || '').replace(/\D/g, ''), y = String(b || '').replace(/\D/g, '');
+    return x.length >= 7 && y.length >= 7 && x.slice(-7) === y.slice(-7);
+  }
+
+  PZ.montar(function () {
+    var P = PZ.P, u = PZ.u, d = PZ.datos, M_ = window.PZ_MARCA || {}, c = M_.contacto || {};
+    var fondo = d.fondo === 'fondo' ? P.fondo : P.primario;
+    var base = PZ.par(fondo, P.texto);
+    pieza = PZ.fondoPieza(base.fondo);
+    formas = PZ.el('div', 'formas', pieza);
+    PZ.formas(formas, [P.secundario, P.acento]);
+    var acento = PZ.par(P.acento, P.texto);
+    var oscuro = PZ.par(P.secundario, '#ffffff');
+    caja = PZ.el('div', 'caja', pieza, {left: PZ.caja.x + 'px', top: '0px', width: PZ.caja.w + 'px', color: base.texto});
+
+    // Contacto principal (píldora) y vías secundarias, sin repetir ningún dato
+    var orden = ['whatsapp', 'telefono', 'web'];
+    var principal = orden.filter(function (k) { return c[k]; })[0] || null;
+    var secundarias = orden.filter(function (k) {
+      return c[k] && k !== principal && !(k !== 'web' && principal && mismoDato(c[k], c[principal]));
+    });
+
+    if (M_.logo_src) {
+      logo = PZ.el('img', '', caja, {maxWidth: (PZ.caja.w * 0.5) + 'px', maxHeight: (PZ.caja.h * 0.14) + 'px',
+        objectFit: 'contain', boxSizing: 'border-box'});
+      logo.src = M_.logo_src;
+      logo.alt = '';
+      // Logo con poco contraste sobre el fondo: placa redondeada (nunca se recolorea el logo)
+      var placa = PZ.placaLogo(base.fondo);
+      if (placa) { logo.style.background = placa; logo.style.borderRadius = (30 * u) + 'px'; logo.style.padding = (18 * u) + 'px'; }
+    }
+    if (d.titulo) titulo = PZ.linea(d.titulo, 'tit', caja);
+    if (principal) {
+      pildora = PZ.el('div', 'boton pildora', caja, {background: acento.fondo, color: acento.texto,
+        borderRadius: '999px', padding: '0.42em 0.95em', gap: '0.3em', boxSizing: 'border-box'});
+      pildora.appendChild(icono(principal, acento.texto));
+      var txtP = PZ.el('span', 'txt tit', pildora);
+      txtP.textContent = String(c[principal]);
+    }
+    if (d.boton) {
+      boton = PZ.el('div', 'boton', caja, {background: oscuro.fondo, color: oscuro.texto});
+      var btnSpan = PZ.el('span', 'txt tit', boton);
+      btnSpan.textContent = d.boton;
+    }
+    if (d.subtitulo) sub = PZ.linea(d.subtitulo, '', caja);
+    var lista = null;
+    if (secundarias.length) {
+      lista = PZ.el('div', 'contactos', caja, {display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.3em'});
+      secundarias.forEach(function (k) {
+        var fila = PZ.el('div', 'fila', lista);
+        fila.appendChild(icono(k, base.texto));
+        var s = PZ.el('span', 'txt', fila);
+        s.textContent = k === 'web' ? PZ.limpiarUrl(c.web) : String(c[k]);
+        filas.push({fila: fila, span: s});
+      });
+    }
+
+    // El logo se mide cuando está decodificado (si no, el bloque se calcula con un logo de 36 px)
+    var listo = logo && logo.decode ? logo.decode().catch(function () { PZ.aviso('El logo no se pudo decodificar.'); }) : Promise.resolve();
+    return listo.then(function () {
+    // Tamaños: título y píldora mandan; el resto se ajusta a su sitio
+    if (titulo) PZ.ajustar([titulo.span], {ancho: PZ.caja.w * 0.94, max: 118 * u, min: 24 * u});
+    if (sub) PZ.ajustar([sub.span], {ancho: PZ.caja.w * 0.9, max: 50 * u, min: 16 * u});
+    // Píldora del contacto principal: manda el ancho (icono + número ocupan ~9,8 em); crece hasta el 94 % de la caja
+    if (pildora) PZ.ajustar([pildora], {ancho: PZ.caja.w * 0.94, max: 138 * u, min: 26 * u});
+    if (boton) PZ.ajustar([boton], {ancho: PZ.caja.w * 0.6, max: 52 * u, min: 18 * u});
+    if (filas.length) PZ.ajustar(filas.map(function (f) { return f.span; }), {ancho: PZ.caja.w * 0.6, max: 30 * u, min: 14 * u});
+    filas.forEach(function (f) { f.fila.style.fontSize = f.span.style.fontSize; });
+
+    // Apilado: márgenes base; si el bloque queda bajo o alto, se reparte el hueco hasta el 60 % de la zona segura
+    var pilas = [[logo, 0], [titulo && titulo.linea, 30 * u], [sub && sub.linea, 16 * u], [pildora, 46 * u],
+      [boton, 26 * u], [lista, 36 * u]].filter(function (p) { return p[0]; });
+    function aplicarMargenes(extra) {
+      pilas.forEach(function (p, i) { p[0].style.marginTop = (p[1] + (i ? extra : 0)).toFixed(2) + 'px'; });
+    }
+    function margenes(f) {
+      pilas.forEach(function (p) { p[1] *= f; });
+      aplicarMargenes(0);
+    }
+    function escalar(f) {
+      [titulo && titulo.span, sub && sub.span, pildora, boton].concat(filas.map(function (x) { return x.fila; }))
+        .forEach(function (el) { if (el) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * f).toFixed(2) + 'px'; });
+    }
+    aplicarMargenes(0);
+    var objetivo = 0.6 * PZ.caja.h;
+    var alto = caja.offsetHeight;
+    // Si el bloque pasa del 62 % de la zona segura, se reducen los textos y los márgenes hasta ~60 % (varias pasadas:
+    // los márgenes no escalan con la fuente).
+    for (var it = 0; it < 4 && alto > 0.62 * PZ.caja.h; it++) {
+      escalar(objetivo / alto);
+      margenes(0.9);
+      alto = caja.offsetHeight;
+    }
+    // Si queda bajo el 56 %, el hueco se reparte entre los bloques hasta el 60 %
+    if (pilas.length > 1 && alto < 0.56 * PZ.caja.h) {
+      aplicarMargenes((objetivo - alto) / (pilas.length - 1));
+    }
+    PZ.centrar(caja);
+    });
+  }, function (t) {
+    var D = PZ.D, out = PZ.salida(t, D);
+    PZ.camara(t);
+    PZ.moverFormas(t);
+    formas.style.opacity = out.toFixed(4);
+    caja.style.opacity = out.toFixed(4);
+    PZ.vaiven(caja, t);
+    function entra(el, t0, dy, extra) {
+      var p = PZ.prog(t, t0, 0.6);
+      el.style.opacity = p.toFixed(4);
+      el.style.transform = 'translateY(' + ((1 - p) * dy * PZ.u).toFixed(2) + 'px)' + (extra || '');
+      return p;
+    }
+    if (logo) {
+      var pl = PZ.prog(t, 0.05, 0.6);
+      logo.style.opacity = pl.toFixed(4);
+      logo.style.transform = 'scale(' + (0.9 + 0.1 * pl).toFixed(4) + ')';
+    }
+    if (titulo) entra(titulo.linea, 0.2, 40);
+    if (sub) entra(sub.linea, 0.4, 30);
+    if (pildora) {
+      var pp = entra(pildora, 0.5, 28, ' scale(' + (PZ.pulso(t, 1.4, 0.02) * (0.9 + 0.1 * PZ.prog(t, 0.5, 0.6))).toFixed(4) + ')');
+    }
+    if (boton) entra(boton, 0.75, 22);
+    filas.forEach(function (f, i) {
+      var p = PZ.prog(t, 1.0 + i * 0.12, 0.5);
+      f.fila.style.opacity = p.toFixed(4);
+      f.fila.style.transform = 'translateY(' + ((1 - p) * 16 * PZ.u).toFixed(2) + 'px)';
+    });
+  });
+})();
+</script>
+</body>
+</html>

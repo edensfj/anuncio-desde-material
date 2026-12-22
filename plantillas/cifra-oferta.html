@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>cifra-oferta</title>
+<!--NUCLEO_CSS-->
+</head>
+<body>
+<div id="pieza"></div>
+<!--NUCLEO_JS-->
+<script>
+/* Una cifra grande (precio, descuento) con su etiqueta y una nota pequeña.
+   Datos: valor (texto, p. ej. «$150.000»), etiqueta (opcional), nota (opcional). Fondo primario de la marca. */
+(function () {
+  var pieza, formas, caja, valor, regla, etiqueta, nota;
+  PZ.montar(function () {
+    var P = PZ.P, u = PZ.u, d = PZ.datos;
+    var base = PZ.par(P.primario, P.texto);
+    pieza = PZ.fondoPieza(base.fondo);
+    formas = PZ.el('div', 'formas', pieza);
+    PZ.formas(formas, [P.secundario, P.acento]);
+    caja = PZ.el('div', 'caja', pieza, {left: PZ.caja.x + 'px', top: '0px', width: PZ.caja.w + 'px', color: base.texto});
+    valor = PZ.linea(d.valor || '', 'tit', caja);
+    regla = PZ.el('div', '', caja, {height: (6 * u) + 'px', width: '60%', background: base.texto, marginTop: '0.3em',
+      marginBottom: '0.3em', transformOrigin: '50% 50%', transform: 'scaleX(0)'});
+    etiqueta = d.etiqueta ? PZ.linea(d.etiqueta, 'tit', caja) : null;
+    nota = null;
+    if (d.nota) {
+      nota = PZ.el('div', 'nota', caja, {whiteSpace: 'normal', width: (PZ.caja.w * 0.8) + 'px', marginTop: '0.6em', lineHeight: '1.25'});
+      nota.textContent = d.nota;
+    }
+    var tam = PZ.ajustar([valor.span], {ancho: PZ.caja.w * 0.92, max: 330 * u, min: 40 * u});
+    if (etiqueta) PZ.ajustar([etiqueta.span], {ancho: PZ.caja.w * 0.88, max: tam * 0.34, min: 14 * u});
+    if (nota) PZ.ajustar([nota], {ancho: PZ.caja.w * 0.8, max: 48 * u, min: 14 * u, contenedor: nota, alto: PZ.caja.h * 0.2});
+    PZ.centrar(caja);
+  }, function (t) {
+    var D = PZ.D, out = PZ.salida(t, D);
+    PZ.camara(t);
+    PZ.moverFormas(t);
+    formas.style.opacity = out.toFixed(4);
+    caja.style.opacity = out.toFixed(4);
+    PZ.vaiven(caja, t);
+    var p = PZ.prog(t, 0.1, 0.7);
+    valor.linea.style.opacity = PZ.prog(t, 0.1, 0.4).toFixed(4);
+    valor.linea.style.transform = 'scale(' + (1.15 - 0.15 * p).toFixed(4) + ')';
+    regla.style.transform = 'scaleX(' + PZ.prog(t, 0.6, 0.5, PZ.cubic).toFixed(4) + ')';
+    if (etiqueta) {
+      var pe = PZ.prog(t, 0.75, 0.5);
+      etiqueta.linea.style.opacity = pe.toFixed(4);
+      etiqueta.linea.style.transform = 'translateY(' + ((1 - pe) * 26 * PZ.u).toFixed(2) + 'px)';
+    }
+    if (nota) nota.style.opacity = PZ.prog(t, 1.0, 0.5).toFixed(4);
+  });
+})();
+</script>
+</body>
+</html>
